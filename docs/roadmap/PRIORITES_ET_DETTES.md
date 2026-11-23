@@ -2131,6 +2131,68 @@ ajoute la ligne au registre ; une étape du workflow la fait lancer et relit son
 `--racine-valide`) ; la porte 8 recompte. Les deux vont ensemble (Master 2). *Coût : agent 1-2 h.* Sans clause
 `closes_when` (déclaré).
 
+**P2.179 — rang à fixer (Master 2) — OUVERTE (2026-11-23, vue en vérifiant les chiffres de [[EDR-MEM-PERCEPTION]] pour
+une note publique) — La « preuve quantitative » de l'itération 1 d'EDR-MEM-PERCEPTION (0,7609 contre un plafond 0,75,
+« impossible ») n'est pas significative seule, et le seul point décisif qu'elle cite n'est pas persisté.**
+Preuve : `f12becf7:docs/EDR/EDR-MEM-PERCEPTION_Memory_Demands_Perception.md`, l. 59-64 ; données
+`git show d9da6108:results/mem_perception_edge_accuracies.json`, champ `present_intact`, 12 seeds, 640 essais par seed
+(40 lots d'éval × 16 agents, `tools/memory_perception_demand_probe.py:120` et `:170`). Test binomial exact contre 0,75,
+bibliothèque standard, sur ces seules données : « median=0.7609 mean=0.7573 sd=0.0342 ; seeds above bound: 8/12 (P under
+H0 = 0.166) ; pooled hits 5816/7680 = 0.7573, exact one-sided p = 0.0714 ; best seed 514/640 = 0.8031: p = 0.00087, x12
+Bonferroni = 0.0105 ». Le point D=0 / flip_p 0,2 / 3000 épisodes (1,000 contre 0,833) n'existe qu'en prose : les trois
+révisions de `results/mem_perception_edge_accuracies.json` sont `d9da6108` et `8b70ccd4` (régime publié : D 2, flip_p
+0,3) et `07578f59` (aucun régime publié, commit du résultat n=12 de l'itération 2). La conclusion tient par
+l'intervention (ratio PRESENT 4,329 → 0,984, n=12) ; la preuve présentée comme décisive ne l'établit pas seule.
+Inscrit le 2026-11-23 : bandeau sur le record, occurrence d'E33 dans `docs/REF/REGISTRE_ERREURS.md`. **Forme** :
+(a) persister le point D=0 — rejouer la sonde d'AVANT le correctif (`d9da6108`) à ce régime sur 12 seeds, JSON suivi
+avec bloc `regime` — ou le retirer de la preuve par un nouveau bandeau ; (b) **décision** (Master 2 / robla) : la règle
+de `CLAUDE.md` « un PLANCHER DE BRUIT à publier à côté de chaque ratio » n'a pas de classe au registre — « plancher de
+bruit » n'y figure qu'une fois, dans E30, sur un autre objet, et « 1,058 », « noop_control », « P2.41 » n'y figurent pas
+(motifs validés sur `CLAUDE.md` et sur ce fichier, où ils figurent) : créer une classe dédiée, ou garder le rattachement
+provisoire à E33 ; (c) le statut d'E33 dit sa garde « ABSENTE » de la branche du registre, or `775865c6` est un ancêtre
+de d1 (`git merge-base --is-ancestor 775865c6 HEAD` : vrai) — statut à revoir, en sachant que
+`tools/refutateur_temoins.py::preuve_de_forme` accepte cette preuve (une valeur numérique opposée à une autre). *Coût :
+(a) un run court de la sonde torch, à mesurer sur machine à charge connue ; (b)-(c) lecture et décision.* Sans clause
+`closes_when` (déclaré).
+
+**P2.180 — rang à fixer (Master 2) — OUVERTE (2026-11-23, même vérification) — Le plafond de l'incapable du bras leurre
+de MEM-PERCEPTION a deux valeurs publiées, 0,2109 et 0,2172, et aucune n'est persistée.**
+Preuve : 0,2172 dans la docstring de `_untrained_ceiling`, `tools/memory_perception_demand_probe.py:192-197`, recopiée
+dans `tools/perception_coordination_demand_probe.py:142-147`, et gelée dans `tests/sandbox/test_vitality_bar_measured.py:9`,
+`:66` et `:74` ; 0,2109 dans le bandeau du 2026-09-08 de [[EDR-MEM-PERCEPTION]] (l. 20 à `f12becf7`) et dans le bilan
+« SUITE DU 2026-09-08 » de P2.15, plus bas dans ce fichier. Les deux entrent dans le même commit, `5b0025ee`
+(2026-09-08, travail d'une session parallèle transporté « ni écrit, ni relu, ni vérifié »). Non persistées :
+`results/mem_perception_edge_accuracies.json` n'a aucun champ `untrained_*` (dernière écriture `8b70ccd4`, 2026-07-28,
+avant l'ajout du plafond) ; `data/agi_taxonomy/demands.json:32-34` ne porte que le bras DELAYED (0,2266, barre 0,2431) ;
+un `git grep` de 0.2172 et de 0.2109 dans les résultats suivis ne rend que des fichiers d'autres sondes. Cohérences
+internes, qui ne tranchent pas : 0,2109 = 135/640, et la barre publiée 0,2271 vaut 0,2109 plus une erreur-type à 640
+essais (0,2172 donnerait 0,2335) ; 0,2172 = 139/640 s'accorde avec « 1 seed sur 12 franchit 0,2167 » de la docstring,
+que 0,2109 contredit. Aucun verdict n'en dépend : 0,4844 dépasse les deux barres. Bandeau du 2026-11-23 sur le record.
+⚠️ **Vu en passant, même commit, non instruit** : côté LANG-PERCEPTION, la docstring dit 0,2039 pour le leurre et P2.15
+dit 0,1906 (nocoord) ; 0,2039 et 0,1836 (`data/agi_taxonomy/demands.json:15`) ne tombent pas sur la grille de 640
+essais (130,5 et 117,5) mais sur celle de 1280 (261 et 235 ; 40 lots × 32 agents par défaut,
+`tools/perception_coordination_demand_probe.py:165` et `:175`), alors que la provenance (`:16`) dit 640 essais et que la
+barre 0,1989 vaut 0,1836 plus une erreur-type à 640 (0,1944 à 1280). **Forme** : re-mesurer les plafonds des deux
+sondes à zéro épisode, au régime publié (aucun entraînement : 12 seeds, l'éval seule) ; PERSISTER les valeurs par seed
+dans un JSON suivi avec bloc `regime` ; puis aligner les docstrings, le test (il gèle une VALEUR, classe E25) et les
+records par un nouveau bandeau. *Coût : minutes de calcul, à mesurer sur machine à charge connue ; agent 1 h.* Sans
+clause `closes_when` (déclaré).
+
+**P2.181 — rang à fixer (Master 2) — OUVERTE (2026-11-23, même vérification) — L'évidence d'[[EDR-096]] a été produite
+sur un arbre SALE, et le tampon qui le dit ne distingue pas un code modifié d'un fichier non suivi.**
+Preuve : `results/altar_tool_funnel_0.json:4-5` — « "commit": "ac1ba48", "git_dirty": true » ;
+`docs/EDR/096_Altar_Dead_Apex_Reached_By_Cooperation_Not_Tools_Funnel_Conflation.md:22` cite « commit `ac1ba48` » sans
+le drapeau. Le tampon vient de `src/seed_ai/harness.py:57-64` (`_git_dirty`, identique à `ac1ba48`) : sortie de
+`git status --porcelain` non vide, fichiers NON SUIVIS compris — le défaut de P2.145, dans un second producteur que
+P2.145 (`tools/preregister.py`) ne couvre pas. On ne sait donc pas si le code qui a tourné différait de `ac1ba48`. Le
+tampon ne sépare plus rien : 27 JSON suivis des résultats portent `git_dirty`, et les 27 valent `true` (0 `false`,
+`git grep -l` sur les deux formes). ⚠️ Vu en passant : `_git_dirty` rend `False` (« propre ») sur toute exception — un
+inconnu lu comme un fait, forme (a) de `CLAUDE.md`. **Forme** : (a) EDR-096 : rejouer la sonde funnel à `ac1ba48` dans
+un worktree propre et comparer au JSON, ou borner le record par un bandeau « provenance non attribuable » ; (b)
+`_git_dirty` : la forme de P2.145 (`dirty_suivi` et la liste des non suivis), et `None` sur exception — à joindre à
+P2.145 si Master 2 le juge. *Coût : (a) un run de la sonde (8 seeds, 40 agents, 300 ticks, monde réel, bail `kuzu`) ;
+(b) agent 1 h.* Sans clause `closes_when` (déclaré).
+
 **P2.143 — rang 6, GELÉE jusqu'à la levée du gel de méthode (une porte, qui ne bloque aucun run) (rang fixé par Master 2 le 2026-09-28) — OUVERTE (2026-09-28, extension exécutable d'E8 DÉCIDÉE par Master 2 ; inscrite par la session SCIENCE-HARNAIS) — Un nombre de PROSE qui porte une unité ou un compte, dans un record, DÉCLARE sa source ; une porte la vérifie.**
 Preuve : E8, occurrence du 2026-09-28 — six valeurs recopiées au lieu d'être relues en un jour (0,82 d'un rapport de chemin cité comme un rapport net ; 3 processus pour 6 ; 4e-7 pour 2,1e-5 ; « 24 à 718 », chiffre de conception cité comme mesure ; dose 1,0 pour ≈ 0,66 active ; heures de build estimées), toutes attrapées avant publication par une relecture contre la source — donc par un humain ou une revue, jamais par une porte : la porte 19 ne lit que « nom = valeur » d'un paramètre de régime (revue du record [[EDR-S2-BASSIN-FRAGILITY]], P2.b : elle rend SANS_PARAMETRE sur ce record, qui écrit « phase 2 à 200 ticks »). **Forme** : une balise DÉCLARÉE par l'auteur à côté du nombre — chemin `results/*.json` SUIVI, pointeur JSON, valeur et tolérance — sur le modèle des balises de compte de la porte 8 ; la porte relit le fichier et compare ; une valeur recalculée (médiane, rapport) déclare sa fonction et ses clés d'entrée. Ce qui est porteur est DÉCLARÉ, jamais deviné : la porte ne cherche pas les nombres NON balisés (elle les COMPTE et les rapporte, comme la porte 4 rapporte les entrées sans clause). Contre-exemples gelés : les cinq valeurs de cette occurrence qui ont une source JSON. À la livraison, la forme passe exécutable. *Coût : agent 3-4 h.* Sans clause `closes_when` (déclaré) : le nom de la porte n'est pas fixé.
 

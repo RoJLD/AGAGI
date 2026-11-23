@@ -28,6 +28,39 @@ adopts: [REF-EXPERIMENT-PREFLIGHT, REF-DEMAND-MARKER, REF-AGI-TAXONOMY]
 > décret : `emergence_bar`, `incapable_ceiling` et `ceiling_provenance` sont déclarés dans
 > `data/agi_taxonomy/demands.json`.
 
+> ### ⚠️ 2026-11-23 — la « preuve quantitative » de l'itération 1 n'établit PAS le raccourci à elle seule, et le plafond du leurre cité au bandeau précédent n'est persisté nulle part
+>
+> Trouvé en vérifiant les chiffres de ce record pour une note publique (calcul sur données suivies, aucun run).
+> Le corps n'est pas réécrit : ce bandeau le borne. Numéros de ligne à `f12becf7`, avant ce bandeau.
+>
+> **(1) Section « Itération 1 », paragraphe « Preuve quantitative » (l. 59-64) : « impossible », sans plancher de
+> bruit.** `present_intact` = **0.7609** est la MÉDIANE de 12 seeds (`git show d9da6108:results/mem_perception_edge_accuracies.json`),
+> chacune évaluée sur **640 essais** (40 lots d'éval × 16 agents, `tools/memory_perception_demand_probe.py:120`
+> et `:170`). Contre le plafond 0.75 de la vue de test seule, test binomial exact : erreur-type d'UN seed au
+> plafond **0.0171** ; **8/12** seeds au-dessus (P = 0.17 pour un lecteur exactement au plafond) ; poolé
+> 5816/7680 = 0.7573, **p = 0.071** unilatéral ; seul le meilleur seed sépare (514/640 = 0.803, p = 0.00087,
+> 0.0105 après Bonferroni ×12). Un écart de 0.0109 sur le plafond n'est pas « impossible » : à lui seul, il
+> n'établit pas que l'agent lisait l'encodage.
+> Ce qui l'établit : (a) l'**intervention** — le leurre découplé fait tomber le ratio PRESENT de **4.329 à 0.984**
+> (`results/mem_perception_edge_accuracies.json`, n=12, verdict X_DECOY) ; (b) le point D=0 / flip_p 0.2 /
+> 3000 épisodes (l. 62-64) : 1.000 contre un plafond 0.833 — un lecteur au plafond réussit tout avec une
+> probabilité de 2.1e-51 sur 640 essais, 1.2e-8 sur 100 (le nombre d'essais n'est pas connu) — **mais ce point
+> n'a jamais été persisté** (prose seule ; aucun JSON suivi de `results/` ne
+> le porte). La conclusion (H1, raccourci d'entraînement) tient ; la preuve présentée comme décisive ne l'établit
+> pas seule. Classe **E33** du registre des erreurs ; dette **P2.179**.
+>
+> **(2) Bandeau précédent (l. 20) : plafond de l'incapable du bras leurre = 0.2109 ; la docstring de
+> `tools/memory_perception_demand_probe.py::_untrained_ceiling` (l. 192-197) et
+> `tests/sandbox/test_vitality_bar_measured.py` disent 0.2172 pour la même grandeur.** Les deux valeurs sont
+> entrées dans le MÊME commit `5b0025ee` (2026-09-08, travail d'une session parallèle transporté « ni relu, ni
+> vérifié »). **Aucune n'est persistée** : `results/mem_perception_edge_accuracies.json` ne porte aucun champ
+> `untrained_*` (dernière écriture `8b70ccd4`, 2026-07-28, avant l'ajout du plafond), et
+> `data/agi_taxonomy/demands.json` ne persiste que le bras DELAYED (0.2266, barre 0.2431). Seules des cohérences
+> internes départagent, sans trancher : 0.2109 = 135/640 et la barre 0.2271 publiée plus haut vaut 0.2109 plus
+> une erreur-type à 640 essais (0.2172 donnerait 0.2335) ; 0.2172 = 139/640 s'accorde avec « 1 seed sur 12
+> franchit 0.2167 » de la docstring, que 0.2109 contredit. La vitalité du leurre n'en dépend pas : 0.4844 dépasse
+> les deux barres. Dette **P2.180**.
+
 
 ## Question
 SP-2 a gravé la 1ère arête (`language→perception`). Deuxième arête candidate : « memory demands perception » ?
