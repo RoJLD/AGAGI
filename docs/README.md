@@ -26,6 +26,8 @@
 - **`BACKLOG.md`** — le « someday » : visions et axes futurs non encore planifiés, sectionné par domaine.
 - **`SCAN_GLOBAL.md`** — audit de juin 2026. ⚠️ *Générateur d'hypothèses, partiellement périmé* :
   ses claims « gènes morts » sont **corrigés par `roadmap/NAS.md` §1** (re-audit 2026-06-24).
+- **`CONTRAT_LABO.md`** — contrat v1 : ce qu'un autre labo doit fournir (fiches, règles pré-enregistrées) pour être lu à
+  la place d'AGAGI.
 - **`PARITY_GATE.md`** — outil anti-drift (frontend ↔ EDR). *(dette/qualité)*
 - **`Metier.md`** — profils de sous-agents experts mobilisables.
 
