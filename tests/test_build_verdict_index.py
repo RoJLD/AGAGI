@@ -93,3 +93,11 @@ def test_a_private_word_is_not_public_because_a_longer_public_word_contains_it()
     assert bvi.id_is_public("EDR-FORGE-004", "docs/EDR/D-004_Forge_Run.md", public)
     assert not bvi.id_is_public("EDR-FORGE-004", "docs/EDR/D-004_Forge_Run.md", "")
     assert bvi.id_is_public("EDR-D-004", "docs/EDR/D-004_Plain.md", "")
+
+
+def test_an_underscore_or_a_digit_does_not_hide_a_private_word():
+    assert not bvi.id_is_public("EDR_FORGE_004", "docs/EDR/D-004_Plain.md", "")
+    for hidden in ("run_forge_2", "forge2", "by_robin", "x_Forge"):
+        assert bvi.PRIVATE.search(hidden), hidden
+    for clean in ("forgetting", "Robinson", "reforged"):
+        assert not bvi.PRIVATE.search(clean), clean

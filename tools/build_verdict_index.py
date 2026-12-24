@@ -13,7 +13,9 @@ import re
 import subprocess
 import sys
 
-PRIVATE = re.compile(r"robla|nexus|batcave|elysium|quant-lab|\bforge\b|\brobin\b|[A-Za-z]:[/\\]|flywire", re.I)
+# `forge` and `robin` are whole words only (not "forgetting"); an underscore or a digit does not hide them.
+PRIVATE = re.compile(r"robla|nexus|batcave|elysium|quant-lab|(?<![A-Za-z])forge(?![A-Za-z])"
+                     r"|(?<![A-Za-z])robin(?![A-Za-z])|[A-Za-z]:[/\\]|flywire", re.I)
 DIRS = ["docs/EDR", "docs/SDR", "docs/ADR", "docs/REF"]
 BASE = "https://github.com/RoJLD/AGAGI/blob/"
 
