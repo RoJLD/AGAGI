@@ -152,7 +152,10 @@ jobs:
           --continue-on-collection-errors
 
   test-and-build:
-    runs-on: ubuntu-latest
+    # 2026-12-24 : `ubuntu-latest` est passe a ubuntu 26.04, que le Playwright epingle par frontend/ ne connait
+    # pas (« Playwright does not support chromium on ubuntu26.04-x64 ») -> ce job etait rouge sur tout push.
+    # Image FIXEE ; a relever en meme temps que Playwright, pas avant.
+    runs-on: ubuntu-24.04
     # P2.151 (2026-09-28) : sous WSL, pytest tests/test_backend.py finit ses tests puis peut rester BLOQUÉ À LA SORTIE ;
     # sans borne, ce job tournerait jusqu'aux 6 h par défaut de GitHub et bloquerait la lecture de chaque push. Durée
     # mesurée sur 5 runs réussis de d1 (2026-09-26/28) : 4,1 à 5,1 min — la borne en vaut environ quatre fois le maximum.
