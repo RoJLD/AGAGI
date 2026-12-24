@@ -58,10 +58,12 @@ def main(lab, sha, dest):
                 if PRIVATE.search(row[field]):
                     held = True
                     row[field] = "withheld"
-            # The id of a public record is already in its public file name; an unpublished one is not.
-            if not row["link"] and PRIVATE.search(row["id"]):
+            # A private word in an id is let through only where the public file name already carries it.
+            row["id_public"] = bool(row["link"]) and all(
+                m.group(0).lower() in rel.lower() for m in PRIVATE.finditer(row["id"]))
+            if PRIVATE.search(row["id"]) and not row["id_public"]:
                 held = True
-                row["id"] = "(unpublished record %d)" % (len(rows) + 1)
+                row["id"] = "(record %d, id withheld)" % (len(rows) + 1)
             if held:
                 flagged.append(row["id"])
             rows.append(row)
@@ -78,8 +80,8 @@ def main(lab, sha, dest):
     for r in rows:
         rest = "| %s | %s | %s | %s | %s |" % (r["type"], r["status"], r["gate"], cell(r["verdict"]), cell(r["title"]))
         name = "[%s](%s)" % (r["id"], r["link"]) if r["link"] else r["id"]
-        # Fail closed: outside the id and permalink of an already public record, no private word may remain.
-        if PRIVATE.search(rest) or (not r["link"] and PRIVATE.search(name)):
+        # Fail closed: outside an id the public file name carries, and its permalink, no private word may remain.
+        if PRIVATE.search(rest) or (PRIVATE.search(r["id"]) and not r["id_public"]):
             leaks.append(r["id"])
         lines.append("| %s %s" % (name, rest))
     if leaks:

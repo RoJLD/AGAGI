@@ -64,6 +64,24 @@ def test_unpublished_record_leaks_no_private_word_through_id_status_or_gate(tmp_
 
     assert "[EDR-NEXUS-001](" in text, "the id of an already public record keeps its public name"
     later = [line for line in text.split("\n") if "Fine" in line][0]
-    assert "(unpublished record" in later and later.count("withheld") == 2
+    assert "id withheld" in later and later.count("withheld") == 3
     without_public = "\n".join(line for line in text.split("\n") if "NEXUS-001_Public.md" not in line)
     assert not bvi.PRIVATE.search(without_public)
+
+
+def test_public_record_whose_id_gained_a_private_word_has_its_id_withheld(tmp_path):
+    repo = str(tmp_path)
+    _git(repo, "init", "-q")
+    _record(repo, "docs/EDR/D-004_Plain.md", "---\nid: EDR-D-004\ntype: EDR\ntitle: Plain\nstatus: active\n---\nbody\n")
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-q", "-m", "public state")
+    sha = _git(repo, "rev-parse", "HEAD")
+    # Same public file, but the lab has since renamed its id after a machine.
+    _record(repo, "docs/EDR/D-004_Plain.md",
+            "---\nid: EDR-BATCAVE-004\ntype: EDR\ntitle: Plain\nstatus: active\n---\nbody\n")
+    out = os.path.join(repo, "VERDICTS.md")
+
+    bvi.main(repo, sha, out)
+    text = open(out, encoding="utf-8").read()
+
+    assert "batcave" not in text.lower() and "id withheld" in text
