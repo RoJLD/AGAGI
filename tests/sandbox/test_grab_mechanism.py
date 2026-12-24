@@ -17,6 +17,15 @@ from tools.grab_mechanism_probe import (GrabCensusMamba, GrabCensusWorld, _trace
                                         calibrate_census, run_census_arm)
 
 
+def _saute_si_hof_famine_absent():
+    """`data/hof_famine_harsh_s42.pkl` est IGNORE par git (`data/*.pkl`) : present sur le poste du labo,
+    absent de tout clone et de la CI, ou ces tests finissaient en FileNotFoundError depuis le 2026-10-14.
+    SAUTE et dit, pas rouge : une absence de donnee n'est pas un echec de la mesure."""
+    import os
+    if not os.path.exists("data/hof_famine_harsh_s42.pkl"):
+        pytest.skip("data/hof_famine_harsh_s42.pkl absent : artefact du labo ignore par git, test non mesurable ici")
+
+
 # --- gardes d'ARGUMENTS : le refus doit etre instantane, donc pose AVANT le monde -----------------
 
 @pytest.mark.parametrize("kw", [dict(num_agents=0), dict(max_ticks=0), dict(n_eras=0)])
@@ -148,6 +157,7 @@ def test_the_rebuilt_loop_REPRODUCES_run_condition_EXACTLY():
     from tools.jobs.run import hold
     # `pickle` : HoF produits LOCALEMENT par les runs d'evolution de ce depot (juillet 2026), charges
     # de la meme facon par `tools/s2_demand.py`. Aucune donnee non fiable n'est deserialisee.
+    _saute_si_hof_famine_absent()
     with open("data/hof_famine_harsh_s42.pkl", "rb") as fh:
         genome = pickle.load(fh)["entries"][0].genome
     with hold("kuzu", owner="test-grab-mechanism"):
@@ -165,6 +175,7 @@ def test_the_census_observer_is_BIT_IDENTICAL_to_the_bare_engine():
     import pickle
 
     from tools.jobs.run import hold
+    _saute_si_hof_famine_absent()
     with open("data/hof_famine_harsh_s42.pkl", "rb") as fh:
         genome = pickle.load(fh)["entries"][0].genome
     kw = dict(num_agents=8, max_ticks=120, n_eras=1)

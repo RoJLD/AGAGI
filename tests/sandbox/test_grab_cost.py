@@ -105,6 +105,12 @@ def test_the_ZERO_noise_floor_REPRODUCES_in_the_world():
     from src.worlds.world_famine import FamineWorld
     from tools.jobs.run import hold
     from tools.s2_demand import run_condition
+    import os
+
+    # Fichier IGNORE par git (`data/*.pkl`) : present sur le poste du labo, absent de tout clone et de la
+    # CI, ou ce test finissait en FileNotFoundError depuis le 2026-10-14. SAUTE et dit, pas rouge.
+    if not os.path.exists("data/hof_famine_harsh_s42.pkl"):
+        pytest.skip("data/hof_famine_harsh_s42.pkl absent : artefact du labo ignore par git, test non mesurable ici")
     with open("data/hof_famine_harsh_s42.pkl", "rb") as fh:
         champ = pickle.load(fh)["entries"][0].genome
     kw = dict(num_agents=12, max_ticks=200, n_eras=2)
