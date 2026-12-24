@@ -85,3 +85,11 @@ def test_public_record_whose_id_gained_a_private_word_has_its_id_withheld(tmp_pa
     text = open(out, encoding="utf-8").read()
 
     assert "batcave" not in text.lower() and "id withheld" in text
+
+
+def test_a_private_word_is_not_public_because_a_longer_public_word_contains_it():
+    public = "https://example.invalid/x"
+    assert not bvi.id_is_public("EDR-FORGE-004", "docs/EDR/D-004_Forgetting.md", public)
+    assert bvi.id_is_public("EDR-FORGE-004", "docs/EDR/D-004_Forge_Run.md", public)
+    assert not bvi.id_is_public("EDR-FORGE-004", "docs/EDR/D-004_Forge_Run.md", "")
+    assert bvi.id_is_public("EDR-D-004", "docs/EDR/D-004_Plain.md", "")

@@ -29,6 +29,14 @@ def front(text):
     return out
 
 
+def id_is_public(rid, rel, linked):
+    """True if every private word of the id is, as a whole word, in the name of a file that is public."""
+    if not PRIVATE.search(rid):
+        return True
+    public_words = {m.group(0).lower() for m in PRIVATE.finditer(os.path.basename(rel).replace("_", " "))}
+    return bool(linked) and all(m.group(0).lower() in public_words for m in PRIVATE.finditer(rid))
+
+
 def cell(s):
     return s.replace("|", "\\|").replace("\n", " ")
 
@@ -59,9 +67,8 @@ def main(lab, sha, dest):
                     held = True
                     row[field] = "withheld"
             # A private word in an id is let through only where the public file name already carries it.
-            row["id_public"] = bool(row["link"]) and all(
-                m.group(0).lower() in rel.lower() for m in PRIVATE.finditer(row["id"]))
-            if PRIVATE.search(row["id"]) and not row["id_public"]:
+            row["rel"] = rel
+            if not id_is_public(row["id"], rel, row["link"]):
                 held = True
                 row["id"] = "(record %d, id withheld)" % (len(rows) + 1)
             if held:
@@ -81,7 +88,7 @@ def main(lab, sha, dest):
         rest = "| %s | %s | %s | %s | %s |" % (r["type"], r["status"], r["gate"], cell(r["verdict"]), cell(r["title"]))
         name = "[%s](%s)" % (r["id"], r["link"]) if r["link"] else r["id"]
         # Fail closed: outside an id the public file name carries, and its permalink, no private word may remain.
-        if PRIVATE.search(rest) or (PRIVATE.search(r["id"]) and not r["id_public"]):
+        if PRIVATE.search(rest) or not id_is_public(r["id"], r["rel"], r["link"]):
             leaks.append(r["id"])
         lines.append("| %s %s" % (name, rest))
     if leaks:
