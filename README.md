@@ -258,6 +258,7 @@ resources, TTL + heartbeat + PID identity for crash recovery, and process-tree k
 | [`src/metaprog/`](src/metaprog/) | Self-modification: bytecode compiler, AST sandbox |
 | [`tools/`](tools/) | 173 probes, ablations and checkers — **plus the four ratchets** |
 | [`tools/jobs/`](tools/jobs/) | Named exclusive resource leases, governed runs, doctor |
+| [`docs/VERDICTS.md`](docs/VERDICTS.md) | Index of every decision record with its status and verdict, whatever the outcome (`tools/build_verdict_index.py`) |
 | [`docs/EDR/`](docs/EDR/) | 249 experiment decision records — the granular evidence |
 | [`docs/SDR/`](docs/SDR/) | 5 gate specifications (G0→G4) |
 | [`docs/ADR/`](docs/ADR/) | 3 architecture decision records |
