@@ -49,25 +49,43 @@ def main(lab, sha, dest):
             row = dict(id=rid, type=fm.get("type") or d.split("/")[1], status=fm.get("status") or "no header",
                        verdict=fm.get("verdict") or "", gate=fm.get("gate") or "", title=title,
                        link=(BASE + sha + "/" + rel) if rel in public else "")
+            # A record stays listed, so the index stays complete; only what names something private is held back.
+            held = False
             if PRIVATE.search(row["title"] + " " + row["verdict"]):
-                # Still listed, so the index stays complete; only its wording is held back.
-                flagged.append(rid)
+                held = True
                 row["title"], row["verdict"] = "(title withheld: names internal infrastructure or restricted data)", ""
+            for field in ("type", "status", "gate"):
+                if PRIVATE.search(row[field]):
+                    held = True
+                    row[field] = "withheld"
+            # The id of a public record is already in its public file name; an unpublished one is not.
+            if not row["link"] and PRIVATE.search(row["id"]):
+                held = True
+                row["id"] = "(unpublished record %d)" % (len(rows) + 1)
+            if held:
+                flagged.append(row["id"])
             rows.append(row)
     if flagged:
         print("withheld wording for %d record(s): %s" % (len(flagged), ", ".join(flagged)))
     by = collections.Counter(r["status"] for r in rows)
+    head = ["# AGAGI: index of every decision record", "",
+            "All %d records, whatever their outcome. Counts by status: %s." % (
+                len(rows), ", ".join("%s %d" % kv for kv in by.most_common())), "",
+            "Records with a link are readable at the last fully public state of the repository (%s). "
+            "Later records are listed with their verdict only." % sha[:8], "",
+            "| Record | Type | Status | Gate | Verdict | Title |", "| --- | --- | --- | --- | --- | --- |"]
+    lines, leaks = [], [h for h in head if PRIVATE.search(h)]
+    for r in rows:
+        rest = "| %s | %s | %s | %s | %s |" % (r["type"], r["status"], r["gate"], cell(r["verdict"]), cell(r["title"]))
+        name = "[%s](%s)" % (r["id"], r["link"]) if r["link"] else r["id"]
+        # Fail closed: outside the id and permalink of an already public record, no private word may remain.
+        if PRIVATE.search(rest) or (not r["link"] and PRIVATE.search(name)):
+            leaks.append(r["id"])
+        lines.append("| %s %s" % (name, rest))
+    if leaks:
+        sys.exit("private word left in %d line(s), nothing written: %s" % (len(leaks), ", ".join(leaks)))
     with open(dest, "w", encoding="utf-8", newline="\n") as f:
-        f.write("# AGAGI: index of every decision record\n\n")
-        f.write("All %d records, whatever their outcome. Counts by status: %s.\n\n" % (
-            len(rows), ", ".join("%s %d" % kv for kv in by.most_common())))
-        f.write("Records with a link are readable at the last fully public state of the repository (%s). "
-                "Later records are listed with their verdict only.\n\n" % sha[:8])
-        f.write("| Record | Type | Status | Gate | Verdict | Title |\n| --- | --- | --- | --- | --- | --- |\n")
-        for r in rows:
-            name = "[%s](%s)" % (r["id"], r["link"]) if r["link"] else r["id"]
-            f.write("| %s | %s | %s | %s | %s | %s |\n" % (name, r["type"], r["status"], r["gate"],
-                                                         cell(r["verdict"]), cell(r["title"])))
+        f.write("\n".join(head + lines) + "\n")
     print(len(rows), dict(by), "without link:", sum(1 for r in rows if not r["link"]))
 
 

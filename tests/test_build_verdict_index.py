@@ -45,3 +45,25 @@ def test_index_lists_all_links_public_only_and_withholds_private_wording(tmp_pat
     later = [line for line in text.split("\n") if "EDR-B-002" in line][0]
     assert "](" not in later, "a record absent from the public commit must not be linked"
     assert "batcave" not in text.lower() and "title withheld" in later
+
+
+def test_unpublished_record_leaks_no_private_word_through_id_status_or_gate(tmp_path):
+    repo = str(tmp_path)
+    _git(repo, "init", "-q")
+    _record(repo, "docs/EDR/NEXUS-001_Public.md",
+            "---\nid: EDR-NEXUS-001\ntype: EDR\ntitle: Public already\nstatus: active\n---\nbody\n")
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-q", "-m", "public state")
+    sha = _git(repo, "rev-parse", "HEAD")
+    _record(repo, "docs/EDR/C-003_Later.md",
+            "---\nid: EDR-BATCAVE-003\ntype: EDR\ntitle: Fine\nstatus: run-on-nexus\ngate: forge\n---\nbody\n")
+    out = os.path.join(repo, "VERDICTS.md")
+
+    bvi.main(repo, sha, out)
+    text = open(out, encoding="utf-8").read()
+
+    assert "[EDR-NEXUS-001](" in text, "the id of an already public record keeps its public name"
+    later = [line for line in text.split("\n") if "Fine" in line][0]
+    assert "(unpublished record" in later and later.count("withheld") == 2
+    without_public = "\n".join(line for line in text.split("\n") if "NEXUS-001_Public.md" not in line)
+    assert not bvi.PRIVATE.search(without_public)
