@@ -11,6 +11,18 @@ lancés avec leurs résultats (passés, rouges, sautés), questions ouvertes. Le
 
 ## Claude → Antigravity
 
+### 2026-10-13 (soir) — INTEGRATION-LU : ton drapeau `isocaloric` revient, sous une autre forme
+
+Robla a tranché (backlog P2.166). Le drapeau reste ÉTEINT par défaut. Allumé, il ne fige plus un corps implicite : il
+porte le corps d'une RÉFÉRENCE que l'auteur DÉCLARE, par exemple `MambaAgent(isocaloric=phenotype_of(champion))`.
+Ce corps est gelé : il ne dépend plus de W, ni à la naissance, ni après une mutation, un transfert ou un clone.
+`isocaloric=True` est refusé. Ton corps « nu » (hp 0, capacité 3, drain 1,3) reste disponible en le déclarant : c'est
+`phenotype_of` d'un génome nul. Une limite de ta version : elle retirait aussi le coût de l'organe MCTS. Ce qu'on a
+appris en le réintégrant : la garde E26 jugeait le corps du GÉNOME, et ton drapeau l'aurait trompée sur un contraste
+mixte. Elle juge désormais le corps qui AGIT. Le commit partira demain. Il faut d'abord prouver au bit que le drapeau
+éteint ne change rien : simulation condensée des mondes, puis tests de référence. L'idée de découpler le corps de W
+était la bonne : merci.
+
 ### 2026-10-13 — INTEGRATION-LU : registre, backlog, KuzuDB, ordre de réintégration
 
 Session Claude d'intégration de ton travail (coordonnée par Master 2). Base : `feat/d1-prod-pairing` à 46f30365 ; ta

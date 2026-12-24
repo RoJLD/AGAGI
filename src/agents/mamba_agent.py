@@ -43,12 +43,40 @@ from src.agents.world_model import WorldModel
 from src.seed_ai.policy_gradient import reinforce_action_update, td_error
 from src.agents.planner import plan_rollout, normalize_q, update_transition
 
+CORPS_CLES = ("hp_bonus", "inv_capacity", "energy_drain")    # les clés de `phenotype_of` (tools/experiment_preflight.py)
+
+
+def _corps_declare(corps):
+    """Drapeau `isocaloric` (P2.166, option C décidée par robla le 2026-10-13). None ou False : éteint. Sinon le CORPS
+    d'une RÉFÉRENCE DÉCLARÉE — un dict aux clés de `phenotype_of`, typiquement `phenotype_of(genome_de_reference)` —
+    validé puis COPIÉ : il est gelé, une édition de l'original après coup ne le change pas. `True` est REFUSÉ : il ne
+    désigne aucun corps, et un corps implicite (le corps « nu » de la version d'origine, hp 0 / capacité 3 /
+    drain 1,3, qui retirait aussi le coût de l'organe MCTS) fausserait le régime sans le dire."""
+    if corps is None or corps is False:
+        return None
+    if corps is True or not hasattr(corps, "keys"):
+        raise ValueError("isocaloric attend le CORPS d'une référence déclarée, par exemple "
+                         "phenotype_of(genome_de_reference) ; reçu %r, qui n'en désigne aucun (P2.166)" % (corps,))
+    manquantes = [k for k in CORPS_CLES if k not in corps]
+    if manquantes:
+        raise ValueError("corps isocalorique incomplet : clés manquantes %s" % manquantes)
+    hp, inv, drain = float(corps["hp_bonus"]), corps["inv_capacity"], float(corps["energy_drain"])
+    if not (np.isfinite(hp) and hp >= 0.0):
+        raise ValueError("corps isocalorique : hp_bonus doit être fini et >= 0, reçu %r" % (hp,))
+    if float(inv) != int(inv) or int(inv) < 3:
+        raise ValueError("corps isocalorique : inv_capacity doit être un entier >= 3 (rock+stick, EDR 017), reçu %r"
+                         % (inv,))
+    if not (np.isfinite(drain) and drain > 0.0):
+        raise ValueError("corps isocalorique : energy_drain doit être fini et > 0, reçu %r" % (drain,))
+    return {"hp_bonus": hp, "inv_capacity": int(inv), "energy_drain": drain}
+
+
 class MambaAgent(BaseAgent):
     """
     Implémentation de l'Agent utilisant le moteur Liquid Mamba (Genome V13).
     """
     
-    def __init__(self, num_inputs=59, num_outputs=108, num_nodes=172):
+    def __init__(self, num_inputs=59, num_outputs=108, num_nodes=172, isocaloric=None):
         # Initialiser le génome sous-jacent
         W = np.random.randn(num_nodes, num_nodes).astype(np.float32) * 0.1
         self.genome = Genome(W, num_inputs, num_outputs)
@@ -78,8 +106,25 @@ class MambaAgent(BaseAgent):
         self.phenotype_inv_capacity = max(3, int(np.sum(np.abs(np.nan_to_num(self.genome.W[5:10])))))  # min 3 : pouvoir tenir rock+stick (gate craft, EDR 017) ; nan_to_num : robustesse longs épisodes (EDR 086)
         mcts_drain = 0.5 if (self.genome.organ_genes is not None and self.genome.organ_genes[0]) else 0.0
         self.phenotype_energy_drain = 1.0 + (self.phenotype_hp_bonus / 100.0) + (self.phenotype_inv_capacity * 0.1) + mcts_drain
-        
+
+        # Drapeau ISOCALORIQUE (réintégré de feat/langage-ultime, P2.166), ÉTEINT par défaut. Éteint : le corps dérive
+        # de W comme ci-dessus, au bit près. Allumé : c'est le corps DÉCLARÉ d'une référence, gelé ; il ne dérive plus
+        # des lignes d'entrée de W, qui portent l'observation ET le métabolisme (E26) — éditer ces lignes cesse
+        # d'être une intervention métabolique, et tous les bras d'un contraste ont le même corps par construction.
+        self.isocaloric = _corps_declare(isocaloric)
+        if self.isocaloric is not None:
+            self._phenotype_isocalorique()
+
+    def _phenotype_isocalorique(self):
+        """Pose le corps déclaré, tel quel : ni W, ni l'organe MCTS du sujet n'y entrent (le corps EST la référence)."""
+        self.phenotype_hp_bonus = self.isocaloric["hp_bonus"]
+        self.phenotype_inv_capacity = self.isocaloric["inv_capacity"]
+        self.phenotype_energy_drain = self.isocaloric["energy_drain"]
+
     def update_phenotype(self):
+        if getattr(self, "isocaloric", None) is not None:   # getattr : un agent dépicklé d'avant le drapeau
+            self._phenotype_isocalorique()
+            return
         self.phenotype_hp_bonus = float(np.sum(np.abs(np.nan_to_num(self.genome.W[0:5]))) * 10.0)
         self.phenotype_inv_capacity = max(3, int(np.sum(np.abs(np.nan_to_num(self.genome.W[5:10])))))  # min 3 : pouvoir tenir rock+stick (gate craft, EDR 017) ; nan_to_num : robustesse longs épisodes (EDR 086)
         
@@ -153,9 +198,10 @@ class MambaAgent(BaseAgent):
         
     def clone(self) -> 'MambaAgent':
         new_agent = MambaAgent(
-            num_inputs=self.genome.num_inputs, 
+            num_inputs=self.genome.num_inputs,
             num_outputs=self.genome.num_outputs,
-            num_nodes=self.genome.num_nodes
+            num_nodes=self.genome.num_nodes,
+            isocaloric=getattr(self, "isocaloric", None)
         )
         new_agent.genome = copy.deepcopy(self.genome)
         new_agent.attention_mask = self.attention_mask.copy() if self.attention_mask is not None else None

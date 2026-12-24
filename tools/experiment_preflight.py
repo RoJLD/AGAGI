@@ -496,7 +496,16 @@ def phenotype_of(genome):
     d'entrée (annuler, dérangér, amplifier) est AUSSI une intervention métabolique. C'est le fait neuf
     n° 2 du bloc « 🧭 2026-09-14 » du backlog (P1.7) : `make_blind` annonçait « corps identiques » et
     faisait tomber le drain de 46 % ; les contrôles câblés de S2-SUBJECT-VARIANCE sont morts de leur
-    corps, pas de leur couplage."""
+    corps, pas de leur couplage.
+
+    ⚠️ P2.166 (2026-10-13) — le monde lit le corps sur l'AGENT (`phenotype_*`, `world_1_stoneage.py` l. 375,
+    388, 702), pas sur le génome : `from_genome` le dérive de W, puis l'agent le GARDE — l'apprentissage écrit W
+    sans le recalculer, et le drapeau `isocaloric` le gèle au corps d'une référence. Passer un AGENT rend donc son
+    corps AGISSANT (ses attributs) ; passer un génome rend la formule, comme avant. Sans cela, un contraste MIXTE
+    (un bras isocalorique, l'autre non, même W) passait sur les génomes alors que les corps qui agissent diffèrent."""
+    if all(hasattr(genome, a) for a in ("phenotype_hp_bonus", "phenotype_inv_capacity", "phenotype_energy_drain")):
+        return {"hp_bonus": float(genome.phenotype_hp_bonus), "inv_capacity": int(genome.phenotype_inv_capacity),
+                "energy_drain": float(genome.phenotype_energy_drain)}
     W = np.nan_to_num(np.asarray(genome.W))
     hp = float(np.sum(np.abs(W[0:5]))) * 10.0
     inv = max(3, int(np.sum(np.abs(W[5:10]))))
@@ -510,7 +519,8 @@ def assert_phenotype_matched(subject, reference, tol=0.0, label="contraste entre
     amplifié vs sujet) n'est lisible comme un contraste de POLITIQUE que si les deux corps sont
     identiques : sinon la survie compare des métabolismes. `tol` est EXPLICITE (défaut 0 : exact) —
     une tolérance implicite serait une constante fabriquée. Le within-subject (un sujet contre
-    lui-même, obs dérangée) n'est PAS concerné : même génome, même corps."""
+    lui-même, obs dérangée) n'est PAS concerné : même génome, même corps. Passer des AGENTS juge les corps
+    qui AGISSENT (P2.166, cf. `phenotype_of`) ; passer des génomes juge la formule sur W."""
     a, b = phenotype_of(subject), phenotype_of(reference)
     # `tol` borne l'écart de DRAIN (la grandeur métabolique qui agit à chaque tick ; hp_bonus y entre
     # par hp/100). `inv_capacity` est un ENTIER qui gate le craft et le portage : exigé ÉGAL.

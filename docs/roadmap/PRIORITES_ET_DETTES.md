@@ -1779,8 +1779,9 @@ le sceau. Contre-exemple : 40ae4ebc (world_2 et feu de camp doivent rougir) ; no
 déjà comme sonde de l'audit (hors dépôt). *Coût : agent 2 à 3 h, plus une mesure courte sous bail `kuzu`.* Sans
 clause `closes_when` (déclaré).
 
-**P2.162 — rang en attente de robla, décision soumise par Master 2 le 2026-10-13 (une garde qui BLOQUE un run, donc NON gelée, mais qui touche
-le chemin de production) — OUVERTE (2026-10-13, incident Antigravity, inscrite par INTEGRATION-LU) — L'écrivain de
+**P2.162 — rang 4 bis, juste après P2.161 (robla a dit OUI le 2026-10-13, rang fixé par Master 2 : « aucun écrivain
+ne touche la base partagée sans tenir le bail kuzu, backend compris ») ; confiée à INTEGRATION-LU après la purge et le
+drapeau isocaloric ; conception SOUMISE à Master 2 avant tout code — OUVERTE (2026-10-13, incident Antigravity) — L'écrivain de
 KuzuDB n'exige aucun bail : un script qui ne coopère pas écrit dans la mémoire que le monde lit.**
 Preuve : du 09 au 11/10, `data/kuzu_graph.db` reçoit 345 574 LogEvent et 22 153 AgentThought, dont 236 entrent dans
 la fenêtre de 500 pensées que lit `src/graph_rag/memory_retriever.py` (requête l. 89-92) (relayé, audit KuzuDB, copies
@@ -1794,6 +1795,45 @@ tient pas le bail `kuzu`, en nommant la règle ; une base jetable (tests, `tmp_p
 script factice qui journalise sans bail est refusé ; no-op : sous bail, il écrit. À trancher par robla : le backend
 en mode vivant journalise dans cette base, et devra donc tenir le bail, ce qui bloquera les simulations pendant qu'il
 tourne. *Coût : agent 2 h.* Sans clause `closes_when` (déclaré).
+**Conception proposée (2026-10-13, à valider par Master 2 avant tout code).** (a) **Un seul point d'ouverture** :
+`src/graph_rag/base_partagee.py::ouvrir(chemin, read_only)`. Toute ouverture en ÉCRITURE de la base partagée
+(`src/paths.py::kuzu_graph`, plus le chemin du conteneur `/app/data/kuzu_graph.db`) exige que le bail `kuzu` soit tenu
+par le processus ou par l'un de ses ancêtres, ce qui couvre l'enfant d'un `tools.jobs.run`. Sinon elle LÈVE avant
+d'ouvrir, en nommant la règle. Une lecture seule et une base jetable passent. (b) **Les écrivains passent par lui.**
+Inventaire du 2026-10-13, ouvertures sans `read_only` dont le chemin par défaut est la base partagée :
+`src/graph_rag/async_logger.py` (l. 156), `src/graph_rag/experiment_tracker.py`, `src/graph_rag/librarian_agent.py`,
+`src/graph_rag/sociologist.py`, `tools/dream_evolution_tracker.py`, `tools/kuzu_sociologist.py`, `tools/linguist.py`,
+`tools/sociologist.py`, `tools/tribe_sociologist.py`. (c) **Le backend pendant un run : reportées en file, puis jetées
+EN LE DISANT au-delà d'une borne.** L'AsyncLogger cesse de garder la base ouverte toute sa vie : il prend le bail le
+temps d'une VIDANGE (un lot borné en nombre et en durée), écrit, ferme, puis rend le bail. Si un run tient le bail, les
+événements restent en file, dans l'ordre, et partent à la vidange suivante. La file est BORNÉE (proposé : 200 000
+événements). Au-delà, les plus ANCIENS sont jetés et COMPTÉS : `metrics()` publie `en_attente`, `jetes` et
+`derniere_ecriture`, et un avertissement part à chaque tranche jetée. Jamais un refus qui ferait tomber la simulation
+du backend, jamais une perte silencieuse. Question liée : un run qui demande le bail PENDANT une vidange lève
+aujourd'hui `ResourceBusy`. Il faudra soit une attente courte et bornée dans `hold`, soit des vidanges assez courtes
+pour que le lanceur réessaie. (d) **Témoins**, sur un répertoire de bails JETABLE (`leases_dir`), jamais le bail réel
+de la flotte (leçon de P2.165) : un écrivain sans bail est REFUSÉ avant ouverture ; un écrivain sous bail ÉCRIT ;
+l'enfant d'un détenteur ÉCRIT ; une lecture seule passe sans bail ; la file d'un logger sans bail garde et compte, puis
+vide à la libération ; un débordement jette les plus anciens et les COMPTE. (e) Hors périmètre, et gelé : une porte qui
+refuserait toute NOUVELLE ouverture brute `kuzu.Database(` en écriture hors du point unique. C'est une porte qui ne
+bloque pas un run.
+**Conception VALIDÉE par Master 2 le 2026-10-13, avec deux ajouts.** (f) **L'attente est une OPTION** :
+`hold(..., attente_max_s=0)`. À 0, le défaut, la sémantique actuelle est gardée pour tous les appelants existants ;
+les lanceurs de run passent environ 30 s. Les vidanges restent courtes (quelques secondes au plus) et publient leur
+durée. (g) **Le CONTENU, pas seulement la concurrence** : un run scientifique qui tient le bail pourrait encore écrire
+ses « pensées » dans la base partagée, et c'est exactement ce qui a contaminé la mémoire ambiante. Règle : écrire
+dans la base partagée exige TROIS conditions. (1) Être l'écrivain DÉCLARÉ : le backend se déclare au démarrage, et
+lui seul. (2) Tenir le bail. (3) Ne PAS être un processus lancé par un run gouverné : `tools.jobs.run.run` pose une
+marque d'environnement chez ses enfants, héritée par leurs descendants, et cette marque fait REFUSER l'écriture même
+sous bail. Contre-exemples gelés : un enfant de run gouverné qui tient le bail et se déclare écrivain est REFUSÉ ; une
+simulation qui prend le bail par `hold` sans être déclarée est REFUSÉE ; le backend déclaré, sous bail, hors run,
+ÉCRIT (contrôle positif).
+**Fait mesuré par la purge (2026-10-14), versé au dossier par Master 2** : la flotte AUSSI écrivait dans la mémoire
+ambiante. La base purgée garde 54 229 LogEvent et 8 640 AgentLifespan datés du 2026-09-24, plus 62 LogEvent du
+2026-09-26 (des PREY_ATTACKED, AGENT_BIRTH, AGENT_DEATH, AGENT_LIFESPAN… de runs de monde qui n'avaient pas coupé
+KuzuDB), en face de 345 574 LogEvent d'Antigravity du 09 au 11/10 (journal :
+`results/kuzu_purge_lu_2026-10-14.json`). La règle de contenu (g) ne vise donc pas un seul agent : tout run de monde
+qui ne coupe pas KuzuDB y écrit aujourd'hui.
 
 **P2.163 — GELÉE jusqu'à la levée du gel de méthode (une porte, qui ne bloque aucun run ; rang à fixer par Master 2) —
 OUVERTE (2026-10-13, incident Antigravity, inscrite par INTEGRATION-LU) — Un record peut porter un verdict, et une SDR
@@ -1827,8 +1867,9 @@ pas composer (par exemple, une recette tirée à chaque épisode et visible au s
 (c) bandeau sur EDR-161 selon (a). *Coût : run proxy sans monde, quelques minutes, plus le sceau.* Sans clause
 `closes_when` (déclaré).
 
-**P2.166 — EN PAUSE (décision de Master 2 le 2026-10-13 : le choix du corps est une question de conception
-scientifique, soumise à robla) — OUVERTE (2026-10-13, étape 4 d'INTEGRATION-LU) — Réintégration des pièces de
+**P2.166 — pièce (1) TRANCHÉE par robla le 2026-10-13 (« faisons tes recommandations » : option C, avec la garde E26
+sur le corps agissant dans le même commit) ; code et tests unitaires prêts, preuve au bit et commit dans le créneau
+de demain, juste après la purge (Master 2) ; pièce (2) en attente — OUVERTE (2026-10-13, étape 4 d'INTEGRATION-LU) — Réintégration des pièces de
 `feat/langage-ultime`, une à la fois, chacune derrière un drapeau éteint par défaut : le drapeau `isocaloric` de
 MambaAgent d'abord, puis trois mondes « jeux vérifiables » en attente.**
 (1) **Drapeau `isocaloric`** (code de 3bb2cb11, lu à 40ae4ebc). Préparé, non committé, sur la branche
@@ -1862,6 +1903,22 @@ naissance ; l. 388 : capacité ; l. 702 : drain par tick ; l. 1652 : plafond de 
 - **Recommandation** : l'option C, avec la garde E26 sur le corps agissant dans le même commit. Preuve du chemin éteint
   au bit : la simulation condensée de l'audit (stoneage S2 champion et frais, évolution avec nuits, agricultural,
   industrial) contre d1, sous bail, plus les cinq tests de référence de GEMINI.md, chacun lancé séparément.
+- **Réalisé (2026-10-13, option C)** : `MambaAgent(isocaloric=corps)`, où `corps` est un dict aux clés de
+  `phenotype_of`, validé (hp fini et ≥ 0, capacité entière ≥ 3, drain fini et > 0) puis COPIÉ, donc gelé. `None` ou
+  `False` éteignent le drapeau, c'est le défaut. `True` est REFUSÉ : un corps se déclare, et le corps nu reste
+  accessible comme `phenotype_of` d'un génome nul. `phenotype_of` et `assert_phenotype_matched`
+  (`tools/experiment_preflight.py`) jugent un AGENT sur son corps agissant ; tous les appelants existants passent des
+  génomes, donc leur résultat ne change pas. Témoins : 14 cas (tests/sandbox/test_isocaloric_flag.py, nouveau
+  fichier) et 4 cas P2_166 dans `tests/sandbox/test_phenotype_guard.py`. Ces derniers montrent un contraste MIXTE au
+  même W VERT sur les génomes et REFUSÉ sur les agents, et deux agents isocaloriques aux W différents qui PASSENT.
+  Les deux fichiers sont verts sous Python 3.13, lancés séparément (14 et 11 passés).
+- **Vu en passant, mesuré** : le corps de l'agent et `phenotype_of` diffèrent d'environ 1e-7 en relatif. La cause
+  écrite dans `tools/evo_runs/s2_bassin_fragility.py` (l. 330) et `tools/evo_runs/e34_identity_cell.py` (l. 177)
+  (« somme float32 contre float64 ») est INEXACTE : les
+  deux sommes sont en float32, et c'est le produit ×10 qui se fait en float32 chez l'agent
+  (`float(np.sum(..) * 10.0)`), en float64 dans la formule. La tolérance de 1e-6 relatif reste juste. Conséquence : un
+  contraste agent contre génome doit passer une `tol` explicite. Témoin :
+  `test_P2_166_agent_et_formule_different_par_le_PRODUIT_x10_en_float32_pas_par_la_somme`.
 (2) **BoardLogicWorld, CartesianPhysicsWorld, AgentVMSandbox** (`40ae4ebc:src/worlds/board_logic_world.py`,
 `40ae4ebc:src/worlds/world_4_cartesian_physics.py`, `40ae4ebc:src/metaprog/agent_vm_sandbox.py`). Ce sont trois
 fichiers neufs, sans dépendance au code du dépôt : le chemin par défaut reste intact par construction. Ils sont

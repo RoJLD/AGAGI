@@ -1757,8 +1757,12 @@ CALIBRATED = {
     # P1.7 (2026-09-14) -- le CORPS est derive de W[0:10] (classe E26). Cas dans
     # tests/sandbox/test_phenotype_guard.py : formule du monde exacte, make_blind REFUSE, tolerance
     # explicite sur le DRAIN et inv_capacity exige EGAL, lest exact et bit-identique sur la politique.
+    # P2.166 (2026-10-13) -- un AGENT est jugé sur son corps AGISSANT (attributs phenotype_*) : contraste MIXTE au
+    # même W (isocalorique contre naturel) REFUSÉ, deux isocaloriques aux W différents PASSENT ; écart agent/formule
+    # dû au produit x10 en float32 chez l'agent, mesuré et gelé (test_phenotype_guard.py, cas P2_166).
     "assert_phenotype_matched": ["matched:passes", "make_blind:refuses", "tol-on-drain:explicit",
-                                 "inv-capacity:exact"],
+                                 "inv-capacity:exact", "agent:acting-body", "mixed-same-W:refuses",
+                                 "isocaloric-different-W:passes"],
     # P4.4 (2026-09-14) -- lecture de la regle scellee S2-CREDIT-RETENTION, branches dans l'ORDRE impose.
     # Cas dans tests/sandbox/test_s2_credit_retention.py (reponses connues sur lignes synthetiques).
     "credit_retention_verdict": ["missing:raises", "incomplet", "harnais", "dose", "retenu_etendu", "erode",

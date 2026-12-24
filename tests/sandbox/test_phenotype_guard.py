@@ -130,3 +130,65 @@ def test_ballast_REFUSES_to_shrink_a_body():
     with pytest.raises(PreflightError) as e:
         ballast_phenotype(g, reference=make_blind(g))   # il faudrait RETIRER du poids : toucher la politique
     assert "baisser" in str(e.value).lower() or "reduire" in str(e.value).lower() or "réduire" in str(e.value).lower()
+
+
+# --- P2.166 (2026-10-13) : la garde juge le corps qui AGIT ---------------------------------------------------------
+# Le monde lit le corps sur l'AGENT (`phenotype_*`) ; l'apprentissage écrit W sans le recalculer et le drapeau
+# `isocaloric` le gèle au corps d'une référence. Passer des génomes jugeait la formule sur W, pas le corps agissant.
+
+def _corps(ph):
+    return (ph["hp_bonus"], ph["inv_capacity"], ph["energy_drain"])
+
+
+def _proche(x, y, rel_tol=1e-6):
+    rel = lambda u, v: abs(float(u) - float(v)) / max(abs(float(v)), 1e-12)  # noqa: E731
+    return (x["inv_capacity"] == y["inv_capacity"] and rel(x["hp_bonus"], y["hp_bonus"]) <= rel_tol
+            and rel(x["energy_drain"], y["energy_drain"]) <= rel_tol)
+
+
+def test_P2_166_agent_et_formule_different_par_le_PRODUIT_x10_en_float32_pas_par_la_somme():
+    """Écart connu (1e-6 relatif toléré par s2_bassin_fragility et e34_identity_cell, qui l'attribuent à une somme
+    float32 contre float64). Mesuré le 2026-10-13 : les DEUX sommes sont en float32 ; c'est le produit ×10 qui diffère,
+    fait en float32 chez l'agent (`float(np.sum(..) * 10.0)`) et en float64 dans `phenotype_of`
+    (`float(np.sum(..)) * 10.0`). Un contraste agent contre génome à tol=0 refuserait donc deux corps égaux."""
+    g = _genome()
+    a = _agent(g)
+    s32 = np.sum(np.abs(np.nan_to_num(g.W[0:5])))
+    assert s32.dtype == np.float32
+    assert a.phenotype_hp_bonus == float(s32 * 10.0)                 # l'agent : produit en float32
+    assert phenotype_of(g)["hp_bonus"] == float(s32) * 10.0          # la formule : produit en float64
+    assert a.phenotype_hp_bonus != phenotype_of(g)["hp_bonus"] and _proche(phenotype_of(a), phenotype_of(g))
+
+
+def test_P2_166_un_AGENT_rend_son_corps_AGISSANT_pas_la_formule_sur_son_W_courant():
+    g = _genome()
+    a = _agent(g)
+    naissance = phenotype_of(a)
+    assert _proche(naissance, phenotype_of(g)), "à la naissance, corps agissant = formule (au produit float32 près)"
+    a.genome.W[0:10] *= 5.0                  # W bouge SANS update_phenotype (ce que fait l'apprentissage)
+    assert phenotype_of(a) == naissance, "le monde lit toujours le corps de naissance"
+    assert not _proche(phenotype_of(a.genome), naissance), "la formule sur le W courant ne décrit plus ce qui agit"
+
+
+def test_P2_166_un_contraste_MIXTE_au_meme_W_passe_sur_les_genomes_et_est_REFUSE_sur_les_agents():
+    g = _genome()
+    reference = phenotype_of(make_blind(g))                  # un corps déclaré, différent de celui de g
+    allume = MambaAgent(isocaloric=reference)
+    allume.from_genome(g)
+    eteint = _agent(g)
+    assert np.array_equal(allume.genome.W, eteint.genome.W)
+    assert assert_phenotype_matched(allume.genome, eteint.genome) is True     # le FAUX VERT d'avant P2.166
+    with pytest.raises(PhenotypeMismatch):
+        assert_phenotype_matched(allume, eteint, label="isocalorique vs naturel, même W")
+
+
+def test_P2_166_deux_agents_ISOCALORIQUES_aux_W_differents_PASSENT_sur_les_agents():
+    g, h = _genome(0), _genome(1)
+    corps = phenotype_of(g)
+    a, b = MambaAgent(isocaloric=corps), MambaAgent(isocaloric=corps)
+    a.from_genome(g)
+    b.from_genome(make_blind(h))
+    with pytest.raises(PhenotypeMismatch):
+        assert_phenotype_matched(a.genome, b.genome)          # sur W, les corps diffèrent…
+    assert assert_phenotype_matched(a, b) is True             # …mais ceux qui AGISSENT sont égaux, par construction
+    assert _corps(phenotype_of(a)) == _corps(corps)
